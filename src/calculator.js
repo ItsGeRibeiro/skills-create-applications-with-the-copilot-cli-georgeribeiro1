@@ -17,7 +17,7 @@ function perform(first, second, operation) {
   return result;
 }
 
-// Operacoes suportadas: adicao (+), subtracao (-), multiplicacao (*) e divisao (/).
+// Operacoes suportadas: +, -, *, /, %, ** e sqrt.
 function addition(first, second) {
   return perform(first, second, (a, b) => a + b);
 }
@@ -39,7 +39,36 @@ function division(first, second) {
   });
 }
 
+function modulo(a, b) {
+  return perform(a, b, (first, second) => {
+    if (second === 0) {
+      throw new RangeError('Erro: modulo por zero.');
+    }
+    return first % second;
+  });
+}
+
+function power(base, exponent) {
+  return perform(base, exponent, (first, second) => first ** second);
+}
+
+function squareRoot(n) {
+  if (!Number.isFinite(n)) {
+    throw new RangeError('Erro: informe um numero valido e finito.');
+  }
+  if (n < 0) {
+    throw new RangeError('Erro: raiz quadrada de numero negativo.');
+  }
+  return Math.sqrt(n);
+}
+
 function calculate(first, operator, second) {
+  if (operator === 'sqrt') {
+    if (second !== undefined) {
+      throw new RangeError('Erro: raiz quadrada requer apenas um numero.');
+    }
+    return squareRoot(first);
+  }
   validateOperands(first, second);
   switch (operator) {
     case '+':
@@ -50,24 +79,32 @@ function calculate(first, operator, second) {
       return multiplication(first, second);
     case '/':
       return division(first, second);
+    case '%':
+      return modulo(first, second);
+    case '**':
+      return power(first, second);
     default:
-      throw new RangeError('Erro: operador invalido. Use +, -, * ou /.');
+      throw new RangeError('Erro: operador invalido. Use +, -, *, /, %, ** ou sqrt.');
   }
 }
 
 if (require.main === module) {
   const [firstInput, operator, secondInput, ...extra] = process.argv.slice(2);
-  const usage = 'Uso: node src/calculator.js <numero> <operador> <numero>';
+  const usage = 'Uso: node src/calculator.js <numero> <operador> <numero> ou node src/calculator.js sqrt <numero>';
+  const unary = firstInput === 'sqrt';
 
-  if (firstInput === undefined || operator === undefined || secondInput === undefined || extra.length > 0) {
+  if (firstInput === undefined || operator === undefined || extra.length > 0 ||
+      (unary ? secondInput !== undefined : secondInput === undefined)) {
     console.error(usage);
     process.exitCode = 1;
-  } else if (!firstInput.trim() || !secondInput.trim()) {
-    console.error('Erro: informe dois numeros validos e finitos.');
+  } else if (unary ? !operator.trim() : !firstInput.trim() || !secondInput.trim()) {
+    console.error(unary ? 'Erro: informe um numero valido e finito.' : 'Erro: informe dois numeros validos e finitos.');
     process.exitCode = 1;
   } else {
     try {
-      console.log(calculate(Number(firstInput), operator, Number(secondInput)));
+      console.log(unary
+        ? calculate(Number(operator), 'sqrt')
+        : calculate(Number(firstInput), operator, Number(secondInput)));
     } catch (error) {
       if (!(error instanceof RangeError)) {
         throw error;
@@ -78,4 +115,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { addition, subtraction, multiplication, division, calculate };
+module.exports = { addition, subtraction, multiplication, division, modulo, power, squareRoot, calculate };
