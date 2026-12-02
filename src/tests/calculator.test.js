@@ -4,7 +4,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const { addition, subtraction, multiplication, division, calculate } = require('../calculator');
+const { addition, subtraction, multiplication, division, modulo, exponentiation, squareRoot, calculate } = require('../calculator');
 
 const calculator = path.join(__dirname, '..', 'calculator.js');
 
@@ -18,6 +18,8 @@ describe('calculate', () => {
     ['subtracao', subtraction, '-', [[10, 4, 6], [2, 5, -3], [-2, -3, 1], [5.5, 0.5, 5]]],
     ['multiplicacao', multiplication, '*', [[45, 2, 90], [-3, 4, -12], [-3, -4, 12], [2.5, 4, 10], [4, 0, 0]]],
     ['divisao', division, '/', [[20, 5, 4], [-9, 3, -3], [9, -3, -3], [9, 2, 4.5], [0, 5, 0]]],
+    ['modulo', modulo, '%', [[7, 3, 1], [-7, 3, -1], [7, -3, 1], [5.5, 2, 1.5]]],
+    ['exponenciacao', exponentiation, '**', [[2, 3, 8], [-2, 3, -8], [9, 0.5, 3], [2, -2, 0.25], [0, 0, 1]]],
   ]) {
     test(name, () => {
       for (const [first, second, expected] of cases) {
@@ -31,6 +33,35 @@ describe('calculate', () => {
     for (const zero of [0, -0]) {
       assert.throws(() => calculate(1, '/', zero), { name: 'RangeError', message: /divisao por zero/ });
       assert.throws(() => division(1, zero), { name: 'RangeError', message: /divisao por zero/ });
+    }
+  });
+
+  test('raiz quadrada aceita um operando', () => {
+    for (const [value, expected] of [[9, 3], [0, 0], [2.25, 1.5]]) {
+      assert.equal(squareRoot(value), expected);
+      assert.equal(calculate(value, 'sqrt'), expected);
+    }
+    assert.throws(() => calculate(9, 'sqrt', 2), /apenas um numero/);
+  });
+
+  test('novas operacoes rejeitam entradas e resultados invalidos', () => {
+    for (const zero of [0, -0]) {
+      assert.throws(() => modulo(1, zero), { name: 'RangeError', message: /modulo por zero/ });
+      assert.throws(() => calculate(1, '%', zero), { name: 'RangeError', message: /modulo por zero/ });
+    }
+    for (const value of [NaN, Infinity, -Infinity, '2', undefined]) {
+      for (const operation of [modulo, exponentiation]) {
+        assert.throws(() => operation(value, 2), RangeError);
+        assert.throws(() => operation(2, value), RangeError);
+      }
+      assert.throws(() => squareRoot(value), RangeError);
+      assert.throws(() => calculate(value, 'sqrt'), RangeError);
+    }
+    assert.throws(() => squareRoot(-1), { name: 'RangeError', message: /numero negativo/ });
+    assert.throws(() => calculate(-1, 'sqrt'), { name: 'RangeError', message: /numero negativo/ });
+    for (const [base, exponent] of [[2, 1024], [0, -1], [-1, 0.5]]) {
+      assert.throws(() => exponentiation(base, exponent), { name: 'RangeError', message: /resultado nao e finito/ });
+      assert.throws(() => calculate(base, '**', exponent), { name: 'RangeError', message: /resultado nao e finito/ });
     }
   });
 
@@ -57,7 +88,7 @@ describe('calculate', () => {
   });
 
   test('rejeita operadores desconhecidos', () => {
-    for (const operator of ['%', '', undefined]) {
+    for (const operator of ['^', '', undefined]) {
       assert.throws(() => calculate(1, operator, 2), /operador invalido/);
     }
   });
@@ -81,6 +112,9 @@ describe('CLI', () => {
       [['10', '-', '4'], '6'],
       [['45', '*', '2'], '90'],
       [['20', '/', '5'], '4'],
+      [['7', '%', '3'], '1'],
+      [['2', '**', '3'], '8'],
+      [['sqrt', '9'], '3'],
     ]) {
       const result = run(...args);
       assert.equal(result.status, 0);
@@ -96,10 +130,18 @@ describe('CLI', () => {
       [['', '+', '2'], /numeros validos/],
       [['abc', '+', '2'], /numeros validos/],
       [['Infinity', '+', '2'], /numeros validos/],
-      [['1', '%', '2'], /operador invalido/],
+      [['1', '^', '2'], /operador invalido/],
       [['1', '/', '0'], /divisao por zero/],
       [['1', '/', '-0'], /divisao por zero/],
       [['1e308', '*', '2'], /resultado nao e finito/],
+      [['1', '%', '-0'], /modulo por zero/],
+      [['2', '**', '1024'], /resultado nao e finito/],
+      [['-1', '**', '0.5'], /resultado nao e finito/],
+      [['sqrt', '-1'], /numero negativo/],
+      [['sqrt', 'Infinity'], /numeros validos/],
+      [['sqrt', ''], /numeros validos/],
+      [['sqrt'], /Uso:/],
+      [['sqrt', '9', '2'], /Uso:/],
     ]) {
       const result = run(...args);
       assert.equal(result.status, 1);
