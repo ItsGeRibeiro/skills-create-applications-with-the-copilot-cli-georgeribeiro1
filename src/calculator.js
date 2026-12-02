@@ -1,38 +1,58 @@
 'use strict';
 
-function calculate(first, operator, second) {
+function validateOperands(first, second) {
   if (!Number.isFinite(first) || !Number.isFinite(second)) {
     throw new RangeError('Erro: informe dois numeros validos e finitos.');
   }
+}
 
-  let result;
-
-  // Operacoes suportadas: adicao (+), subtracao (-), multiplicacao (*) e divisao (/).
-  switch (operator) {
-    case '+':
-      result = first + second;
-      break;
-    case '-':
-      result = first - second;
-      break;
-    case '*':
-      result = first * second;
-      break;
-    case '/':
-      if (second === 0) {
-        throw new RangeError('Erro: divisao por zero.');
-      }
-      result = first / second;
-      break;
-    default:
-      throw new RangeError('Erro: operador invalido. Use +, -, * ou /.');
-  }
+function perform(first, second, operation) {
+  validateOperands(first, second);
+  const result = operation(first, second);
 
   if (!Number.isFinite(result)) {
     throw new RangeError('Erro: o resultado nao e finito.');
   }
 
   return result;
+}
+
+// Operacoes suportadas: adicao (+), subtracao (-), multiplicacao (*) e divisao (/).
+function addition(first, second) {
+  return perform(first, second, (a, b) => a + b);
+}
+
+function subtraction(first, second) {
+  return perform(first, second, (a, b) => a - b);
+}
+
+function multiplication(first, second) {
+  return perform(first, second, (a, b) => a * b);
+}
+
+function division(first, second) {
+  return perform(first, second, (a, b) => {
+    if (b === 0) {
+      throw new RangeError('Erro: divisao por zero.');
+    }
+    return a / b;
+  });
+}
+
+function calculate(first, operator, second) {
+  validateOperands(first, second);
+  switch (operator) {
+    case '+':
+      return addition(first, second);
+    case '-':
+      return subtraction(first, second);
+    case '*':
+      return multiplication(first, second);
+    case '/':
+      return division(first, second);
+    default:
+      throw new RangeError('Erro: operador invalido. Use +, -, * ou /.');
+  }
 }
 
 if (require.main === module) {
@@ -58,4 +78,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { calculate };
+module.exports = { addition, subtraction, multiplication, division, calculate };
